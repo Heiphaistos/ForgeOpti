@@ -6,3 +6,14 @@ dist/
 obj-payload/
 obj/
 out/
+
+# Secrets, logs, IDE
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.log
+.vscode/
+.idea/
