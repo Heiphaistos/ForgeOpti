@@ -4,6 +4,8 @@ on:
     tags: ['v*']
 permissions:
   contents: write
+env:
+  REF_NAME: ${{ github.ref_name }}
 jobs:
   build:
     runs-on: windows-latest
@@ -20,14 +22,14 @@ jobs:
         run: choco install innosetup --no-progress -y
       - name: Installeur, portable et zip (scripts/build-release.ps1)
         shell: pwsh
-        run: ./scripts/build-release.ps1 -Version ('${{ github.ref_name }}'.TrimStart('v'))
+        run: ./scripts/build-release.ps1 -Version ($env:REF_NAME.TrimStart('v'))
       - name: Manifeste de mise à jour signé (latest.json + .sig)
         shell: pwsh
         env:
           FORGEOPTI_UPDATE_KEY: ${{ secrets.FORGEOPTI_UPDATE_KEY }}
-        run: ./scripts/sign-manifest.ps1 -Version ('${{ github.ref_name }}'.TrimStart('v')) -Repo '${{ github.repository }}'
+        run: ./scripts/sign-manifest.ps1 -Version ($env:REF_NAME.TrimStart('v')) -Repo '${{ github.repository }}'
       - name: Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create '${{ github.ref_name }}' (Get-ChildItem dist).FullName --title '${{ github.ref_name }}' --generate-notes
+        run: gh release create $env:REF_NAME (Get-ChildItem dist).FullName --title $env:REF_NAME --generate-notes
