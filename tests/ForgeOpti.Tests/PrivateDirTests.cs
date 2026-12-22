@@ -23,4 +23,26 @@ public class PrivateDirTests
             new DirectoryInfo(d).SetAccessControl(s); Directory.Delete(d, true);
         }
     }
+
+    [Fact]
+    public void Jonction_refusee_sans_toucher_a_la_cible()
+    {
+        var root = Directory.CreateTempSubdirectory("fo-pd-").FullName;
+        var cible = Directory.CreateDirectory(Path.Combine(root, "cible")).FullName;
+        var lien = Path.Combine(root, "donnees");
+        try
+        {
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{lien}\" \"{cible}\"") { CreateNoWindow = true, UseShellExecute = false })!;
+            p.WaitForExit();
+            Assert.True(Directory.Exists(lien));
+            Assert.Throws<LinkRefusedException>(() => PrivateDir.Ensure(lien));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(cible));
+            Assert.False(new DirectoryInfo(cible).GetAccessControl().AreAccessRulesProtected);
+        }
+        finally
+        {
+            if (Directory.Exists(lien)) Directory.Delete(lien); // retire la jonction seule
+            Directory.Delete(root, true);
+        }
+    }
 }

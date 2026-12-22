@@ -15,9 +15,12 @@ public static class PrivateDir
         var di = Directory.CreateDirectory(path);
         // Jonction/lien posé à l'avance par un utilisateur standard (dossier lui-même ou son parent, ex. ForgeOpti-fichiers) :
         // l'appli élevée réécrirait les ACL du dossier cible et y écrirait. Refus net.
-        foreach (var d in new[] { di, di.Parent })
+        // Parent vérifié seulement s'il appartient à l'appli (ForgeOpti-fichiers du portable) : un point de montage légitime
+        // plus haut (ProgramData redirigé, volume monté) ne bloque pas l'appli.
+        var parent = di.Parent is { Name: "ForgeOpti-fichiers" } p ? p : null;
+        foreach (var d in new[] { di, parent })
             if (d is not null && d.Exists && d.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new UnauthorizedAccessException($"Dossier de données refusé : {d.FullName} est un lien ou une jonction.");
+                throw new LinkRefusedException(d.FullName);
         var sec = new DirectorySecurity();
         sec.SetAccessRuleProtection(true, false);
         foreach (var sid in new[] { System, Admins })
@@ -37,3 +40,6 @@ public static class PrivateDir
         return path;
     }
 }
+
+/// <summary>Dossier de données posé en lien/jonction : jamais avalée par les « best-effort » (Log.Dir échoue, rien n'est écrit).</summary>
+public sealed class LinkRefusedException(string path) : Exception($"Dossier de données refusé : {path} est un lien ou une jonction. ForgeOpti ne s'exécute pas.");

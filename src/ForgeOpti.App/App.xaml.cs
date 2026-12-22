@@ -17,8 +17,14 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("Exception fatale : " + e.ExceptionObject);
         TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("Tâche en erreur : " + e.Exception); e.SetObserved(); };
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Dossier de données piégé (jonction) : on n'écrit rien et on s'arrête, avec un message.
+        try { _ = Log.Dir; }
+        catch (LinkRefusedException e) { MessageBoxW(IntPtr.Zero, e.Message, "ForgeOpti", 0x10); Environment.Exit(3); }
         var argv = Environment.GetCommandLineArgs();
         if (argv.Contains("--silent-update")) { _ = SilentUpdate(); return; }
         if (argv.Contains("--repair")) // tâche planifiée d'ouverture de session : sans interface
