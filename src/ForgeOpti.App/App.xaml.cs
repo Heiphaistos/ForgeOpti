@@ -22,10 +22,16 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        // Dossier de données piégé (jonction) : on n'écrit rien et on s'arrête, avec un message.
-        try { _ = Log.Dir; }
-        catch (LinkRefusedException e) { MessageBoxW(IntPtr.Zero, e.Message, "ForgeOpti", 0x10); Environment.Exit(3); }
         var argv = Environment.GetCommandLineArgs();
+        // Dossier de données piégé (jonction) : on n'écrit rien et on s'arrête. Message seulement en lancement
+        // interactif : une tâche planifiée sans interface ne doit jamais rester bloquée sur une fenêtre.
+        try { _ = Log.Dir; }
+        catch (LinkRefusedException e)
+        {
+            if (!argv.Contains("--silent-update") && !argv.Contains("--repair") && !argv.Contains("--smoke"))
+                MessageBoxW(IntPtr.Zero, e.Message, "ForgeOpti", 0x10);
+            Environment.Exit(3);
+        }
         if (argv.Contains("--silent-update")) { _ = SilentUpdate(); return; }
         if (argv.Contains("--repair")) // tâche planifiée d'ouverture de session : sans interface
         {
