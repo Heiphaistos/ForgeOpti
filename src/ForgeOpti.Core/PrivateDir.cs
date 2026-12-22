@@ -13,6 +13,11 @@ public static class PrivateDir
     public static string Ensure(string path)
     {
         var di = Directory.CreateDirectory(path);
+        // Jonction/lien posé à l'avance par un utilisateur standard (dossier lui-même ou son parent, ex. ForgeOpti-fichiers) :
+        // l'appli élevée réécrirait les ACL du dossier cible et y écrirait. Refus net.
+        foreach (var d in new[] { di, di.Parent })
+            if (d is not null && d.Exists && d.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                throw new UnauthorizedAccessException($"Dossier de données refusé : {d.FullName} est un lien ou une jonction.");
         var sec = new DirectorySecurity();
         sec.SetAccessRuleProtection(true, false);
         foreach (var sid in new[] { System, Admins })
@@ -20,7 +25,9 @@ public static class PrivateDir
         try { sec.SetOwner(Admins); } catch (InvalidOperationException) { /* non élevé : le propriétaire reste le créateur */ }
         di.SetAccessControl(sec);
         // Fichiers pré-créés par un utilisateur standard : on retire leurs ACL explicites pour qu'ils héritent de l'ACL du dossier.
-        foreach (var f in di.EnumerateFiles("*", SearchOption.AllDirectories).Where(f => !f.Attributes.HasFlag(FileAttributes.ReparsePoint)))
+        // Sous-dossiers en jonction ignorés (ne pas suivre un lien vers l'extérieur).
+        var opts = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+        foreach (var f in di.EnumerateFiles("*", opts))
         {
             var fs = new FileSecurity();
             try { fs.SetOwner(Admins); } catch (InvalidOperationException) { }
