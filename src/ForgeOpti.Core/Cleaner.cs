@@ -42,12 +42,13 @@ public static class Cleaner
     static IEnumerable<string> Roots(CleanItem it) =>
         it.Dirs().Where(Directory.Exists).Where(d => !File.GetAttributes(d).HasFlag(FileAttributes.ReparsePoint));
 
-    static IEnumerable<string> Files(CleanItem it) =>
-        Roots(it).SelectMany(d =>
-        {
-            try { return Directory.EnumerateFiles(d, it.Pattern ?? "*", Opts(it.Pattern is null)); }
-            catch { return []; }
-        });
+    static IEnumerable<string> Files(CleanItem it) => Roots(it).SelectMany(d => FilesIn(it, d));
+
+    static IEnumerable<string> FilesIn(CleanItem it, string d)
+    {
+        try { return Directory.EnumerateFiles(d, it.Pattern ?? "*", Opts(it.Pattern is null)); }
+        catch { return []; }
+    }
 
     public static long Measure(CleanItem it)
     {
@@ -60,13 +61,17 @@ public static class Cleaner
     public static long Clean(CleanItem it)
     {
         long freed = 0;
-        foreach (var f in Files(it).ToList())
+        foreach (var root in Roots(it).ToList())
         {
-            try { var len = new FileInfo(f).Length; File.Delete(f); freed += len; } catch { /* verrouillé : ignoré */ }
+            var real = SafeDelete.RealPath(root);
+            if (real is null) continue;
+            foreach (var f in FilesIn(it, root).ToList())
+            {
+                try { var len = new FileInfo(f).Length; if (SafeDelete.Under(f, real)) freed += len; } catch { /* disparu ou verrouillé : ignoré */ }
+            }
+            if (it.Pattern is null)
+                foreach (var sub in SafeDirs(root)) SafeDelete.Under(sub, real); // dossier non vide : refusé par Windows, ignoré
         }
-        if (it.Pattern is null)
-            foreach (var d in Roots(it))
-                foreach (var sub in SafeDirs(d)) { try { Directory.Delete(sub, false); } catch { /* non vide ou verrouillé */ } }
         it.Special?.Invoke();
         return freed;
     }

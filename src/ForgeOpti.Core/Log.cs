@@ -6,8 +6,12 @@ public static class Log
     static readonly object L = new();
     static readonly Lazy<string> _dir = new(() =>
     {
-        var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ForgeOpti");
-        try { PrivateDir.Ensure(d); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* sans droits : le journal reste best-effort */ }
+        // Version portable : le lanceur passe FORGEOPTI_DATA (dossier « donnees » à côté du .exe), rien n'est écrit dans ProgramData.
+        var env = Environment.GetEnvironmentVariable("FORGEOPTI_DATA");
+        var d = !string.IsNullOrWhiteSpace(env) && Path.IsPathFullyQualified(env)
+            ? env
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ForgeOpti");
+        try { PrivateDir.Ensure(d); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or PlatformNotSupportedException or InvalidOperationException) { /* sans droits : le journal reste best-effort */ }
         return d;
     });
     /// <summary>ProgramData\ForgeOpti, ACL admin/SYSTEM imposée au premier accès (state.json contient les valeurs de restauration du registre).</summary>

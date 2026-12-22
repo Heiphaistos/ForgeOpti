@@ -12,7 +12,7 @@ Dernière version : [Releases](https://github.com/Heiphaistos/ForgeOpti/releases
 | Fichier | Usage |
 |---|---|
 | `ForgeOpti-Setup-X.exe` | Installeur (raccourcis, désinstallation). |
-| `ForgeOpti-Portable-X.exe` | **Version portable** : un seul `.exe`, aucune installation, aucun assistant. Elle s'extrait une fois dans votre profil puis se lance. |
+| `ForgeOpti-Portable-X.exe` | **Version portable** : un seul `.exe`, aucune installation, aucun assistant. Tout reste à côté du `.exe` (dossier `ForgeOpti-fichiers` : appli extraite + état, réglages, journal) : rien dans le profil ni dans ProgramData, la machine reste propre. Pour tout retirer : supprimer le .exe et ce dossier. |
 | `ForgeOpti-win-x64.zip` | Archive utilisée par la mise à jour automatique. |
 
 Chaque fichier a son empreinte SHA-256 (`.sha256`). Aucune dépendance à installer (.NET et Windows App SDK sont embarqués).
@@ -40,7 +40,7 @@ grille ou liste compacte, recherche globale, profils Gaming / Bureautique / Hybr
 
 ```
 dotnet test                                   # moteur + catalogue
-scripts/build-release.ps1 -Version 0.6.0      # installeur, portable, zip (Inno Setup requis)
+scripts/build-release.ps1 -Version 0.7.0      # installeur, portable, zip (Inno Setup requis)
 python tools/validate-catalog.py <fichier>    # valider des réglages ajoutés
 ```
 
