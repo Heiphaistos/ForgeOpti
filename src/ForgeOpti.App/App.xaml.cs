@@ -30,6 +30,8 @@ public partial class App : Application
         {
             if (!argv.Contains("--silent-update") && !argv.Contains("--repair") && !argv.Contains("--smoke"))
                 MessageBoxW(IntPtr.Zero, e.Message, "ForgeOpti", 0x10);
+            else // trace hors du dossier piégé, sinon l'échec d'une tâche planifiée resterait invisible
+                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "ForgeOpti-refus.log"), $"[{DateTime.Now:s}] {e.Message}{Environment.NewLine}"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             Environment.Exit(3);
         }
         if (argv.Contains("--silent-update")) { _ = SilentUpdate(); return; }
